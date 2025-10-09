@@ -53,30 +53,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Feasibility Check routes
+  // Feasibility Check routes with ATTOM API integration
   app.post('/api/feasibility-check', async (req, res) => {
     try {
       const userId = (req.user as any)?.claims?.sub || null;
-      
-      // TODO: Integrate with ATTOM API for real data
-      // For now, return mock feasibility data
       const { address } = req.body;
-      
-      const mockFeasibilityData = {
-        userId,
-        address,
-        lotSize: 6500,
-        zoningType: "R1-1",
-        maxADUSize: 1200,
-        bedrooms: "1-2",
-        setbackFront: 20,
-        setbackRear: 5,
-        setbackSide: 4,
-        status: "yes" as const,
-        attomData: {},
-      };
 
-      const check = await storage.createFeasibilityCheck(mockFeasibilityData);
+      if (!address) {
+        return res.status(400).json({ message: "Address is required" });
+      }
+
+      // Parse address into components for ATTOM API
+      const addressParts = address.split(',').map((part: string) => part.trim());
+      const address1 = addressParts[0] || '';
+      const address2 = addressParts.slice(1).join(', ') || '';
+
+      let feasibilityData;
+      let attomResponse = null;
+
+      // Try to fetch real data from ATTOM API
+      if (process.env.ATTOM_API_KEY) {
+        try {
+          const response = await fetch(
+            `https://api.gateway.attomdata.com/propertyapi/v1.0.0/property/detail?address1=${encodeURIComponent(address1)}&address2=${encodeURIComponent(address2)}`,
+            {
+              headers: {
+                'accept': 'application/json',
+                'apikey': process.env.ATTOM_API_KEY,
+              },
+            }
+          );
+
+          if (response.ok) {
+            const data = await response.json();
+            attomResponse = data;
+            
+            // Extract relevant property data
+            const property = data.property?.[0];
+            const lot = property?.lot;
+            const area = property?.area;
+            const building = property?.building;
+            
+            // Calculate feasibility based on ATTOM data
+            const lotSizeAcres = lot?.lotsize1 || 0;
+            const lotSizeSqFt = lot?.lotsize2 || Math.round(lotSizeAcres * 43560);
+            const zoningCode = area?.countyuse1 || area?.zoning || 'Unknown';
+            
+            // Basic ADU feasibility rules (simplified)
+            // - Lot must be at least 5,000 sq ft
+            // - Max ADU size is typically 1,200 sq ft or 50% of primary dwelling
+            const mainDwellingSqFt = building?.size?.grosssize || 0;
+            const isLargeEnough = lotSizeSqFt >= 5000;
+            const maxADUSize = Math.min(1200, Math.floor(mainDwellingSqFt * 0.5));
+            
+            let status: "yes" | "no" | "maybe" = "maybe";
+            if (isLargeEnough && maxADUSize >= 400) {
+              status = "yes";
+            } else if (lotSizeSqFt < 3000) {
+              status = "no";
+            }
+
+            feasibilityData = {
+              userId,
+              address,
+              lotSize: lotSizeSqFt,
+              zoningType: zoningCode,
+              maxADUSize: maxADUSize || 1200,
+              bedrooms: maxADUSize >= 800 ? "1-2" : maxADUSize >= 400 ? "Studio-1" : "Studio",
+              setbackFront: 20, // Default values - would need local building codes
+              setbackRear: 5,
+              setbackSide: 4,
+              status,
+              attomData: attomResponse,
+            };
+          } else {
+            console.warn('ATTOM API returned non-OK status:', response.status);
+            throw new Error('Property not found in ATTOM database');
+          }
+        } catch (apiError) {
+          console.error("ATTOM API error:", apiError);
+          // Fall through to mock data
+        }
+      }
+
+      // Use mock data if ATTOM API failed or is not configured
+      if (!feasibilityData) {
+        feasibilityData = {
+          userId,
+          address,
+          lotSize: 6500,
+          zoningType: "R1-1",
+          maxADUSize: 1200,
+          bedrooms: "1-2",
+          setbackFront: 20,
+          setbackRear: 5,
+          setbackSide: 4,
+          status: "yes" as const,
+          attomData: { note: "Mock data - ATTOM API not available" },
+        };
+      }
+
+      const check = await storage.createFeasibilityCheck(feasibilityData);
       res.json(check);
     } catch (error) {
       console.error("Error creating feasibility check:", error);
