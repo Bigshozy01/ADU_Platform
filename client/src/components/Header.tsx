@@ -1,10 +1,40 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Home, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [, navigate] = useLocation();
+  const { user } = useAuth();
+
+  const handleLogin = () => {
+    // Force full page navigation to backend auth route
+    window.location.assign("/api/auth/login");
+  };
+
+  const handleLogout = () => {
+    // Force full page navigation to backend logout route
+    window.location.assign("/api/auth/logout");
+  };
+
+  const handleGetStarted = () => {
+    navigate("/");
+    // Scroll to feasibility checker after a short delay to allow navigation
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 100);
+  };
+
+  const getUserDisplayName = () => {
+    if (user?.firstName && user?.lastName) {
+      return `${user.firstName} ${user.lastName}`;
+    }
+    if (user?.firstName) return user.firstName;
+    if (user?.email) return user.email;
+    return "User";
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -28,10 +58,21 @@ export default function Header() {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
-            <Button variant="ghost" data-testid="button-login">
-              Log In
-            </Button>
-            <Button data-testid="button-get-started">
+            {user ? (
+              <>
+                <span className="text-sm text-muted-foreground" data-testid="text-user-name">
+                  {getUserDisplayName()}
+                </span>
+                <Button variant="ghost" asChild data-testid="button-logout">
+                  <a href="/api/auth/logout">Log Out</a>
+                </Button>
+              </>
+            ) : (
+              <Button variant="ghost" asChild data-testid="button-login">
+                <a href="/api/auth/login">Log In</a>
+              </Button>
+            )}
+            <Button onClick={handleGetStarted} data-testid="button-get-started">
               Get Started
             </Button>
           </div>
@@ -61,10 +102,21 @@ export default function Header() {
               How It Works
             </Link>
             <div className="flex flex-col gap-2 pt-2 border-t border-border mt-2">
-              <Button variant="ghost" className="w-full" data-testid="button-login-mobile">
-                Log In
-              </Button>
-              <Button className="w-full" data-testid="button-get-started-mobile">
+              {user ? (
+                <>
+                  <span className="text-sm text-muted-foreground px-2" data-testid="text-user-name-mobile">
+                    {getUserDisplayName()}
+                  </span>
+                  <Button variant="ghost" className="w-full" asChild data-testid="button-logout-mobile">
+                    <a href="/api/auth/logout">Log Out</a>
+                  </Button>
+                </>
+              ) : (
+                <Button variant="ghost" className="w-full" asChild data-testid="button-login-mobile">
+                  <a href="/api/auth/login">Log In</a>
+                </Button>
+              )}
+              <Button className="w-full" onClick={handleGetStarted} data-testid="button-get-started-mobile">
                 Get Started
               </Button>
             </div>
