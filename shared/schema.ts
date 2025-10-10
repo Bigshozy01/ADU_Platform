@@ -175,6 +175,38 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type Payment = typeof payments.$inferSelect;
 
+// Workflow Progress Tracking
+export const workflowStepEnum = pgEnum("workflow_step", [
+  "property_analysis",
+  "review_results",
+  "select_plan",
+  "get_quote",
+  "pay_deposit",
+  "connect_builder",
+  "completed",
+]);
+
+export const userWorkflows = pgTable("user_workflows", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  currentStep: workflowStepEnum("current_step").notNull().default("property_analysis"),
+  feasibilityCheckId: varchar("feasibility_check_id").references(() => feasibilityChecks.id),
+  selectedPlanId: varchar("selected_plan_id").references(() => aduPlans.id),
+  quoteId: varchar("quote_id").references(() => quotes.id),
+  completedSteps: jsonb("completed_steps").$type<string[]>().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertUserWorkflowSchema = createInsertSchema(userWorkflows).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertUserWorkflow = z.infer<typeof insertUserWorkflowSchema>;
+export type UserWorkflow = typeof userWorkflows.$inferSelect;
+
 // Projects (connects homeowners to builders)
 export const projectStatusEnum = pgEnum("project_status", [
   "pending",

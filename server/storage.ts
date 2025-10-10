@@ -6,6 +6,7 @@ import {
   quotes,
   payments,
   projects,
+  userWorkflows,
   type User,
   type UpsertUser,
   type Builder,
@@ -20,6 +21,8 @@ import {
   type InsertPayment,
   type Project,
   type InsertProject,
+  type UserWorkflow,
+  type InsertUserWorkflow,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql } from "drizzle-orm";
@@ -61,6 +64,14 @@ export interface IStorage {
   createProject(project: InsertProject): Promise<Project>;
   getUserProjects(userId: string): Promise<Project[]>;
   updateProjectBuilder(projectId: string, builderId: string): Promise<Project>;
+
+  // Workflow operations
+  getUserWorkflow(userId: string): Promise<UserWorkflow | undefined>;
+  createWorkflow(workflow: InsertUserWorkflow): Promise<UserWorkflow>;
+  updateWorkflowStep(userId: string, step: string): Promise<UserWorkflow>;
+  updateWorkflowFeasibility(userId: string, feasibilityCheckId: string): Promise<UserWorkflow>;
+  updateWorkflowPlan(userId: string, planId: string): Promise<UserWorkflow>;
+  updateWorkflowQuote(userId: string, quoteId: string): Promise<UserWorkflow>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -209,6 +220,75 @@ export class DatabaseStorage implements IStorage {
       .where(eq(projects.id, projectId))
       .returning();
     return project;
+  }
+
+  // Workflow operations
+  async getUserWorkflow(userId: string): Promise<UserWorkflow | undefined> {
+    const [workflow] = await db.select().from(userWorkflows).where(eq(userWorkflows.userId, userId));
+    return workflow;
+  }
+
+  async createWorkflow(workflowData: InsertUserWorkflow): Promise<UserWorkflow> {
+    const [workflow] = await db.insert(userWorkflows).values([workflowData]).returning();
+    return workflow;
+  }
+
+  async updateWorkflowStep(userId: string, step: string): Promise<UserWorkflow> {
+    const existingWorkflow = await this.getUserWorkflow(userId);
+    const currentCompletedSteps = existingWorkflow?.completedSteps || [];
+    const currentStep = existingWorkflow?.currentStep;
+    
+    // Add current step to completed steps if it's not already there
+    const updatedCompletedSteps = currentStep && !currentCompletedSteps.includes(currentStep)
+      ? [...currentCompletedSteps, currentStep]
+      : currentCompletedSteps;
+
+    const [workflow] = await db
+      .update(userWorkflows)
+      .set({
+        currentStep: step as any,
+        completedSteps: updatedCompletedSteps as any,
+        updatedAt: new Date(),
+      })
+      .where(eq(userWorkflows.userId, userId))
+      .returning();
+    return workflow;
+  }
+
+  async updateWorkflowFeasibility(userId: string, feasibilityCheckId: string): Promise<UserWorkflow> {
+    const [workflow] = await db
+      .update(userWorkflows)
+      .set({
+        feasibilityCheckId,
+        updatedAt: new Date(),
+      })
+      .where(eq(userWorkflows.userId, userId))
+      .returning();
+    return workflow;
+  }
+
+  async updateWorkflowPlan(userId: string, planId: string): Promise<UserWorkflow> {
+    const [workflow] = await db
+      .update(userWorkflows)
+      .set({
+        selectedPlanId: planId,
+        updatedAt: new Date(),
+      })
+      .where(eq(userWorkflows.userId, userId))
+      .returning();
+    return workflow;
+  }
+
+  async updateWorkflowQuote(userId: string, quoteId: string): Promise<UserWorkflow> {
+    const [workflow] = await db
+      .update(userWorkflows)
+      .set({
+        quoteId,
+        updatedAt: new Date(),
+      })
+      .where(eq(userWorkflows.userId, userId))
+      .returning();
+    return workflow;
   }
 }
 

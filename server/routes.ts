@@ -415,6 +415,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Workflow routes
+  app.get('/api/workflow', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      let workflow = await storage.getUserWorkflow(userId);
+      
+      // Create workflow if it doesn't exist
+      if (!workflow) {
+        workflow = await storage.createWorkflow({
+          userId,
+          currentStep: "property_analysis",
+          completedSteps: [] as string[],
+        });
+      }
+      
+      res.json(workflow);
+    } catch (error) {
+      console.error("Error fetching workflow:", error);
+      res.status(500).json({ message: "Failed to fetch workflow" });
+    }
+  });
+
+  app.patch('/api/workflow', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { step } = req.body;
+      
+      const workflow = await storage.updateWorkflowStep(userId, step);
+      res.json(workflow);
+    } catch (error) {
+      console.error("Error updating workflow:", error);
+      res.status(500).json({ message: "Failed to update workflow" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

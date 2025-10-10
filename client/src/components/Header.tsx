@@ -10,13 +10,11 @@ export default function Header() {
   const { user } = useAuth();
 
   const handleLogin = () => {
-    // Force full page navigation to backend auth route
-    window.location.assign("/api/auth/login");
+    window.location.href = "/api/auth/login";
   };
 
   const handleLogout = () => {
-    // Force full page navigation to backend logout route
-    window.location.assign("/api/auth/logout");
+    window.location.href = "/api/auth/logout";
   };
 
   const handleGetStarted = () => {
@@ -63,13 +61,13 @@ export default function Header() {
                 <span className="text-sm text-muted-foreground" data-testid="text-user-name">
                   {getUserDisplayName()}
                 </span>
-                <Button variant="ghost" asChild data-testid="button-logout">
-                  <a href="/api/auth/logout">Log Out</a>
+                <Button variant="ghost" onClick={handleLogout} data-testid="button-logout">
+                  Log Out
                 </Button>
               </>
             ) : (
-              <Button variant="ghost" asChild data-testid="button-login">
-                <a href="/api/auth/login">Log In</a>
+              <Button variant="ghost" onClick={handleLogin} data-testid="button-login">
+                Log In
               </Button>
             )}
             <Button onClick={handleGetStarted} data-testid="button-get-started">
@@ -107,13 +105,13 @@ export default function Header() {
                   <span className="text-sm text-muted-foreground px-2" data-testid="text-user-name-mobile">
                     {getUserDisplayName()}
                   </span>
-                  <Button variant="ghost" className="w-full" asChild data-testid="button-logout-mobile">
-                    <a href="/api/auth/logout">Log Out</a>
+                  <Button variant="ghost" className="w-full" onClick={handleLogout} data-testid="button-logout-mobile">
+                    Log Out
                   </Button>
                 </>
               ) : (
-                <Button variant="ghost" className="w-full" asChild data-testid="button-login-mobile">
-                  <a href="/api/auth/login">Log In</a>
+                <Button variant="ghost" className="w-full" onClick={handleLogin} data-testid="button-login-mobile">
+                  Log In
                 </Button>
               )}
               <Button className="w-full" onClick={handleGetStarted} data-testid="button-get-started-mobile">

@@ -7,6 +7,7 @@ import Home from "@/pages/Home";
 import Plans from "@/pages/Plans";
 import Builders from "@/pages/Builders";
 import HowItWorks from "@/pages/HowItWorks";
+import Workflow from "@/pages/Workflow";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/plans" component={Plans} />
       <Route path="/builders" component={Builders} />
       <Route path="/how-it-works" component={HowItWorks} />
+      <Route path="/workflow" component={Workflow} />
       <Route component={NotFound} />
     </Switch>
   );

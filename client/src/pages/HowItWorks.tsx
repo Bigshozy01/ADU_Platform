@@ -2,30 +2,40 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Search, FileText, Hammer, Home } from "lucide-react";
+import { CheckCircle, Search, FileText, Home, DollarSign, CreditCard, Users } from "lucide-react";
 import { Link } from "wouter";
 
 export default function HowItWorks() {
   const steps = [
     {
       icon: Search,
-      title: "Check Feasibility",
+      title: "Property Analysis",
       description: "Enter your property address to get an instant feasibility assessment. We'll analyze zoning, lot size, and local regulations.",
     },
     {
       icon: FileText,
-      title: "Choose Your Plan",
-      description: "Browse our curated ADU designs and select the one that fits your needs. Get transparent pricing and customization options.",
-    },
-    {
-      icon: Hammer,
-      title: "Get Matched with Builders",
-      description: "We connect you with pre-vetted, licensed contractors in your area. Review profiles, ratings, and past work.",
+      title: "Review Results",
+      description: "Review your property's feasibility assessment and see if your property qualifies for an ADU.",
     },
     {
       icon: Home,
-      title: "Build Your ADU",
-      description: "Your chosen builder handles permits, construction, and inspections. Track progress through your personalized dashboard.",
+      title: "Select ADU Plan",
+      description: "Browse our curated ADU designs and select the one that fits your needs. Get transparent pricing and customization options.",
+    },
+    {
+      icon: DollarSign,
+      title: "Get Quote",
+      description: "Receive a detailed, itemized quote with transparent pricing for your selected ADU plan.",
+    },
+    {
+      icon: CreditCard,
+      title: "Pay Deposit",
+      description: "Secure your project with a deposit payment. This reserves your spot in the construction queue.",
+    },
+    {
+      icon: Users,
+      title: "Connect with Builder",
+      description: "We connect you with pre-vetted, licensed contractors in your area. Your chosen builder handles permits, construction, and inspections.",
     },
   ];
 
@@ -46,14 +56,14 @@ export default function HowItWorks() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h1 className="text-4xl md:text-5xl font-bold mb-4">How It Works</h1>
             <p className="text-lg text-white/90 max-w-3xl mx-auto">
-              Building an ADU has never been easier. Follow our simple 4-step process 
+              Building an ADU has never been easier. Follow our simple 6-step process 
               to go from idea to reality in months, not years.
             </p>
           </div>
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
             {steps.map((step, index) => {
               const Icon = step.icon;
               return (
