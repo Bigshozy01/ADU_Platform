@@ -70,10 +70,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let feasibilityData;
       let attomResponse = null;
+      let dataSource: 'attom' | 'fallback' = 'fallback';
 
       // Try to fetch real data from ATTOM API
       if (process.env.ATTOM_API_KEY) {
         try {
+          console.log(`[ATTOM] Fetching property data for: ${address1}, ${address2}`);
           const response = await fetch(
             `https://api.gateway.attomdata.com/propertyapi/v1.0.0/property/detail?address1=${encodeURIComponent(address1)}&address2=${encodeURIComponent(address2)}`,
             {
@@ -87,6 +89,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (response.ok) {
             const data = await response.json();
             attomResponse = data;
+            dataSource = 'attom';
+            console.log(`[ATTOM] Successfully fetched property data`);
             
             // Extract relevant property data
             const property = data.property?.[0];
@@ -127,17 +131,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
               attomData: attomResponse,
             };
           } else {
-            console.warn('ATTOM API returned non-OK status:', response.status);
+            console.warn(`[ATTOM] API returned non-OK status: ${response.status}`);
+            const errorText = await response.text();
+            console.warn(`[ATTOM] Error response: ${errorText}`);
             throw new Error('Property not found in ATTOM database');
           }
         } catch (apiError) {
-          console.error("ATTOM API error:", apiError);
+          console.error("[ATTOM] API error:", apiError);
           // Fall through to mock data
         }
       }
 
       // Use mock data if ATTOM API failed or is not configured
       if (!feasibilityData) {
+        console.log('[ATTOM] Using fallback mock data');
         feasibilityData = {
           userId,
           address,
@@ -154,7 +161,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const check = await storage.createFeasibilityCheck(feasibilityData);
-      res.json(check);
+      
+      // Add dataSource to response for UI feedback
+      res.json({ ...check, dataSource });
     } catch (error) {
       console.error("Error creating feasibility check:", error);
       res.status(500).json({ message: "Failed to create feasibility check" });

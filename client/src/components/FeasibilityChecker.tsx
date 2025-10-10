@@ -18,6 +18,7 @@ type FeasibilityResult = {
   setbackSide: number;
   status: "yes" | "no" | "maybe";
   attomData?: any;
+  dataSource?: 'attom' | 'fallback';
 };
 
 interface FeasibilityCheckerProps {
@@ -122,6 +123,16 @@ export default function FeasibilityChecker({
 
       {result && (
         <div className={resultContainerClass} data-testid="feasibility-results">
+          {result.dataSource === 'fallback' && (
+            <div className={`mb-4 p-3 rounded-md ${isHero ? "bg-yellow-500/20 border border-yellow-500/30" : "bg-yellow-50 border border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800/30"}`}>
+              <div className="flex items-start gap-2">
+                <AlertCircle className={`h-4 w-4 flex-shrink-0 mt-0.5 ${isHero ? "text-yellow-300" : "text-yellow-600 dark:text-yellow-400"}`} />
+                <p className={`text-sm ${isHero ? "text-yellow-100" : "text-yellow-800 dark:text-yellow-200"}`}>
+                  Property data not found in our database. Showing estimated values based on typical properties in your area.
+                </p>
+              </div>
+            </div>
+          )}
           <div className="flex items-start gap-3 mb-4">
             {result.status === "yes" && <CheckCircle className="h-6 w-6 text-green-400 flex-shrink-0 mt-0.5" />}
             {result.status === "no" && <XCircle className="h-6 w-6 text-red-400 flex-shrink-0 mt-0.5" />}
@@ -133,9 +144,12 @@ export default function FeasibilityChecker({
                 {result.status === "maybe" && "Further Review Required"}
               </h3>
               <p className={`text-sm mt-1 ${isHero ? "text-white/80" : "text-muted-foreground"}`}>
-                {result.status === "yes" && "Based on property data, your lot appears suitable for an ADU."}
-                {result.status === "no" && "Your property may have constraints that limit ADU development."}
-                {result.status === "maybe" && "Your property may qualify, but requires additional verification."}
+                {result.dataSource === 'attom' && result.status === "yes" && "Based on real property data, your lot appears suitable for an ADU."}
+                {result.dataSource === 'attom' && result.status === "no" && "Based on real property data, your property may have constraints that limit ADU development."}
+                {result.dataSource === 'attom' && result.status === "maybe" && "Based on real property data, your property may qualify, but requires additional verification."}
+                {result.dataSource === 'fallback' && result.status === "yes" && "Based on estimated data, your lot may be suitable for an ADU."}
+                {result.dataSource === 'fallback' && result.status === "no" && "Based on estimated data, your property may have constraints that limit ADU development."}
+                {result.dataSource === 'fallback' && result.status === "maybe" && "Based on estimated data, your property may qualify, but requires additional verification."}
               </p>
             </div>
           </div>
